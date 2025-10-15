@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Barangay Job Board</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <h1>Barangay Job Board</h1>
+    <p class="lead">Find and post local job opportunities in your barangay.</p>
+  </header>
+
+  <main class="container">
+    <section class="post-form">
+      <h2>Post a Job</h2>
+      <form id="jobForm">
+        <div class="row">
+          <label>Title<input id="title" required></label>
+          <label>Company<input id="company"></label>
+        </div>
+        <div class="row">
+          <label>Location<input id="location"></label>
+          <label>Salary<input id="salary" placeholder="e.g. 15,000 - 25,000"></label>
+        </div>
+        <label>Description<textarea id="description" rows="4"></textarea></label>
+        <div class="row">
+          <label>Contact<input id="contact" placeholder="email or phone"></label>
+          <label>Category<select id="category">
+            <option>General</option>
+            <option>Healthcare</option>
+            <option>Education</option>
+            <option>Construction</option>
+            <option>Retail</option>
+          </select></label>
+        </div>
+        <div class="actions">
+          <button type="submit" id="saveBtn">Save Job</button>
+          <button type="button" id="clearBtn" class="secondary">Clear Form</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="controls">
+      <div class="search">
+        <input id="searchInput" placeholder="Search jobs by title, company, location" />
+        <select id="filterCategory">
+          <option value="">All Categories</option>
+          <option>General</option>
+          <option>Healthcare</option>
+          <option>Education</option>
+          <option>Construction</option>
+          <option>Retail</option>
+        </select>
+        <button id="seedBtn" class="secondary">Seed Sample Data</button>
+      </div>
+    </section>
+
+    <section class="list">
+      <h2>Available Jobs</h2>
+      <div id="jobsList" class="jobsList"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <small>Built for barangay-level job sharing — client-side only.</small>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
