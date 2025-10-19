@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Admin - Barangay Job Board</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .navbar {
+            background: var(--card);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 20px;
+            color: inherit;
+            text-decoration: none;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            background: var(--bg);
+        }
+        .tab.active {
+            background: var(--accent);
+            color: white;
+        }
+        .pending-badge {
+            background: #f59e0b;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 6px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">Barangay Job Board</a>
+        <div>
+            <button onclick="logout()" class="secondary">Logout</button>
+        </div>
+    </nav>
+
+    <header class="header">
+        <h1>Job Board Administration</h1>
+        <p class="lead">Manage and approve job postings</p>
+    </header>
+
+    <main class="container">
+        <h2>Pending Job Postings <span id="pendingCount" class="pending-badge">0</span></h2>
+
+        <section class="controls">
+            <div class="search">
+                <input id="searchInput" placeholder="Search jobs by title, company, location" />
+                <select id="filterCategory">
+                    <option value="">All Categories</option>
+                    <option>General</option>
+                    <option>Healthcare</option>
+                    <option>Education</option>
+                    <option>Construction</option>
+                    <option>Retail</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="list">
+            <div id="jobsList" class="jobsList"></div>
+        </section>
+    </main>
+
+    <footer class="footer">
+    <small>Admin view - pending jobs only</small>
+    </footer>
+
+    <script>
+        // Auth check
+        const auth = JSON.parse(localStorage.getItem('auth') || '{}');
+        if (!auth.username || auth.role !== 'admin') {
+            window.location.href = 'index.html';
+        }
+
+        const STORAGE_KEY = 'brgy_jobs_v1';
+        const PENDING_JOBS_KEY = 'brgy_pending_jobs_v1';
+        // Seed sample pending jobs if none exists
+        if (!localStorage.getItem(PENDING_JOBS_KEY)) {
+            const samplePending = [
+                {
+                    id: 'sample3',
+                    title: 'Elementary Teacher',
+                    company: 'San Jose Elementary School',
+                    location: 'Brgy. San Jose',
+                    category: 'Education',
+                    salary: '₱25,000 - ₱30,000',
+                    description: 'Seeking licensed teachers for Grade 4-6 positions. Must have at least 2 years teaching experience.',
+                    created: Date.now() - 43200000
+                }
+            ];
+            localStorage.setItem(PENDING_JOBS_KEY, JSON.stringify(samplePending));
+        }
+
+        function logout() {
+            localStorage.removeItem('auth');
+            window.location.href = 'index.html';
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('pendingTab').classList.toggle('active', tab === 'pending');
+            document.getElementById('approvedTab').classList.toggle('active', tab === 'approved');
+            renderJobs();
+        }
+
+        function uid() {
+            return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+        }
+
+        function readJobs() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch(e) {
+                console.error('readJobs parse', e);
+                return [];
+            }
+        }
+
+        function readPendingJobs() {
+            try {
+                const raw = localStorage.getItem(PENDING_JOBS_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch(e) {
+                console.error('readPendingJobs parse', e);
+                return [];
+            }
+        }
+
+        function writeJobs(jobs) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+        }
+
+        function writePendingJobs(jobs) {
+            localStorage.setItem(PENDING_JOBS_KEY, JSON.stringify(jobs));
+            updatePendingCount();
+        }
+
+        function updatePendingCount() {
+            const count = readPendingJobs().length;
+            document.getElementById('pendingCount').textContent = count;
+        }
+
+        function approveJob(id) {
+            const pending = readPendingJobs();
+            const job = pending.find(j => j.id === id);
+            if (!job) return;
+
+            // Remove from pending
+            const updatedPending = pending.filter(j => j.id !== id);
+            writePendingJobs(updatedPending);
+
+            // Add to approved jobs
+            const jobs = readJobs();
+            jobs.unshift({...job, approved: Date.now()});
+            writeJobs(jobs);
+
+            renderJobs();
+        }
+
+        function formatDate(ts) {
+            const d = new Date(ts);
+            return d.toLocaleString();
+        }
+
+        function escapeHtml(s) {
+            return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+        }
+
+        function renderJobs() {
+            const listEl = document.getElementById('jobsList');
+            const q = (document.getElementById('searchInput').value || '').toLowerCase();
+            const cat = document.getElementById('filterCategory').value;
+
+            const jobs = readPendingJobs();
+            const filtered = jobs.filter(j => {
+                if(cat && j.category !== cat) return false;
+                if(!q) return true;
+                return (j.title||'').toLowerCase().includes(q) ||
+                       (j.company||'').toLowerCase().includes(q) ||
+                       (j.location||'').toLowerCase().includes(q);
+            });
+
+            if(!filtered.length) {
+                listEl.innerHTML = `<p class="muted">No pending jobs found.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(j => `
+                <article class="jobCard">
+                    <h3>${escapeHtml(j.title)}</h3>
+                    <div class="jobMeta">${escapeHtml(j.company || '')} • ${escapeHtml(j.location || '')} • ${escapeHtml(j.category || '')}</div>
+                    <div class="jobMeta">Salary: ${escapeHtml(j.salary || '—')}</div>
+                    <p style="margin-top:8px">${escapeHtml(j.description || '')}</p>
+                    <div class="cardActions">
+                        <button onclick="approveJob('${j.id}')" class="secondary">Approve</button>
+                    </div>
+                    <div style="margin-top:8px;color:#6b7280;font-size:12px">
+                        Submitted: ${formatDate(j.created)}
+                    </div>
+                </article>
+            `).join('\n');
+        }
+
+        // Wire up events
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('searchInput').addEventListener('input', renderJobs);
+            document.getElementById('filterCategory').addEventListener('change', renderJobs);
+            updatePendingCount();
+            renderJobs();
+        });
+    </script>
+</body>
+</html>

@@ -1,72 +1,369 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Barangay Job Board</title>
-  <link rel="stylesheet" href="css/styles.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Barangay Job Board</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .navbar {
+            background: var(--card);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 20px;
+            color: inherit;
+            text-decoration: none;
+        }
+        .search {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .search input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+        .search select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+        .jobsList {
+            display: grid;
+            gap: 20px;
+        }
+        .jobCard {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .jobCard h3 {
+            margin: 0;
+            color: var(--text);
+        }
+        .jobMeta {
+            color: var(--text-light);
+            margin-top: 4px;
+            font-size: 14px;
+        }
+        .jobDesc {
+            margin-top: 12px;
+            white-space: pre-wrap;
+        }
+        .cardActions {
+            margin-top: 16px;
+            display: flex;
+            gap: 8px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: var(--card);
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 300px;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: var(--primary);
+        }
+        .form-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 16px;
+        }
+    </style>
 </head>
 <body>
-  <header class="header">
-    <h1>Barangay Job Board</h1>
-    <p class="lead">Find and post local job opportunities in your barangay.</p>
-  </header>
-
-  <main class="container">
-    <section class="post-form">
-      <h2>Post a Job</h2>
-      <form id="jobForm">
-        <div class="row">
-          <label>Title<input id="title" required></label>
-          <label>Company<input id="company"></label>
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">Barangay Job Board</a>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="showLoginModal()" class="primary">Login</button>
+            <button onclick="showSignupModal()" class="secondary">Sign Up</button>
         </div>
-        <div class="row">
-          <label>Location<input id="location"></label>
-          <label>Salary<input id="salary" placeholder="e.g. 15,000 - 25,000"></label>
+    </nav>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeLoginModal()">&times;</span>
+            <h2>Login</h2>
+            <div id="loginError" style="color: red; margin-bottom: 10px; display: none;"></div>
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="loginUsername" placeholder="Username" class="form-input">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <input type="password" id="loginPassword" placeholder="Password" class="form-input">
+            </div>
+            <button onclick="login()" class="primary" style="width: 100%;">Login</button>
         </div>
-        <label>Description<textarea id="description" rows="4"></textarea></label>
-        <div class="row">
-          <label>Contact<input id="contact" placeholder="email or phone"></label>
-          <label>Category<select id="category">
-            <option>General</option>
-            <option>Healthcare</option>
-            <option>Education</option>
-            <option>Construction</option>
-            <option>Retail</option>
-          </select></label>
+    </div>
+
+    <!-- Signup Modal -->
+    <div id="signupModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeSignupModal()">&times;</span>
+            <h2>Sign Up</h2>
+            <div id="signupError" style="color: red; margin-bottom: 10px; display: none;"></div>
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="signupUsername" placeholder="Username" class="form-input">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <input type="password" id="signupPassword" placeholder="Password" class="form-input">
+            </div>
+            <button onclick="signup()" class="primary" style="width: 100%;">Sign Up</button>
         </div>
-        <div class="actions">
-          <button type="submit" id="saveBtn">Save Job</button>
-          <button type="button" id="clearBtn" class="secondary">Clear Form</button>
-        </div>
-      </form>
-    </section>
+    </div>
 
-    <section class="controls">
-      <div class="search">
-        <input id="searchInput" placeholder="Search jobs by title, company, location" />
-        <select id="filterCategory">
-          <option value="">All Categories</option>
-          <option>General</option>
-          <option>Healthcare</option>
-          <option>Education</option>
-          <option>Construction</option>
-          <option>Retail</option>
-        </select>
-        <button id="seedBtn" class="secondary">Seed Sample Data</button>
-      </div>
-    </section>
+    <header class="header">
+        <h1>Available Jobs</h1>
+        <p class="lead">Browse and apply for jobs in your barangay</p>
+    </header>
 
-    <section class="list">
-      <h2>Available Jobs</h2>
-      <div id="jobsList" class="jobsList"></div>
-    </section>
-  </main>
+    <main class="container">
+        <section class="controls">
+            <div class="search">
+                <input id="searchInput" placeholder="Search jobs by title, company, location" />
+                <select id="filterCategory">
+                    <option value="">All Categories</option>
+                    <option>General</option>
+                    <option>Healthcare</option>
+                    <option>Education</option>
+                    <option>Construction</option>
+                    <option>Retail</option>
+                </select>
+            </div>
+        </section>
 
-  <footer class="footer">
-    <small>Built for barangay-level job sharing — client-side only.</small>
-  </footer>
+        <section class="list">
+            <div id="jobsList" class="jobsList"></div>
+        </section>
+    </main>
 
-  <script src="js/app.js"></script>
+    <footer class="footer">
+        <small>Looking to post a job? <a href="index.html">Contact the barangay office</a></small>
+    </footer>
+
+    <script>
+        // Ensure fixed admin account exists
+        (function ensureAdminAccount() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            if (!users.find(u => u.username === 'admin')) {
+                users.push({ username: 'admin', password: 'brgyadmin2025', role: 'admin' });
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+        })();
+
+        // Modal functions
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function showSignupModal() {
+            document.getElementById('signupModal').style.display = 'block';
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        function closeSignupModal() {
+            document.getElementById('signupModal').style.display = 'none';
+            document.getElementById('signupError').style.display = 'none';
+            document.getElementById('signupUsername').value = '';
+            document.getElementById('signupPassword').value = '';
+        }
+
+        function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+
+            if (!username || !password) {
+                errorDiv.textContent = 'Please fill in all fields';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.username === username && u.password === password);
+
+            if (user) {
+                localStorage.setItem('auth', JSON.stringify({
+                    username: user.username,
+                    role: user.role
+                }));
+                if (user.role === 'admin') {
+                    window.location.href = 'admin-board.html';
+                } else {
+                    closeLoginModal();
+                }
+            } else {
+                errorDiv.textContent = 'Invalid username or password';
+                errorDiv.style.display = 'block';
+            }
+        }
+
+        function signup() {
+            const username = document.getElementById('signupUsername').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const errorDiv = document.getElementById('signupError');
+
+            if (!username || !password) {
+                errorDiv.textContent = 'Please fill in all fields';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            if (users.find(u => u.username === username)) {
+                errorDiv.textContent = 'Username already exists';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            users.push({ username, password, role: 'user' });
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            closeSignupModal();
+            showLoginModal();
+        }
+
+        // Initialize sample data if none exists
+        if (!localStorage.getItem('brgy_jobs_v1')) {
+            const sampleJobs = [
+                {
+                    id: 'sample1',
+                    title: 'Construction Worker',
+                    company: 'ABC Construction',
+                    location: 'Brgy. San Jose',
+                    category: 'Construction',
+                    salary: '₱15,000 - ₱18,000',
+                    description: 'Looking for experienced construction workers for a 6-month project.',
+                    created: Date.now() - 86400000
+                },
+                {
+                    id: 'sample2',
+                    title: 'Store Cashier',
+                    company: 'XYZ Mart',
+                    location: 'Brgy. San Jose',
+                    category: 'Retail',
+                    salary: '₱12,000 - ₱14,000',
+                    description: 'Hiring full-time cashier for our new branch. Experience preferred but not required.',
+                    created: Date.now() - 172800000
+                },
+                {
+                    id: 'sample3',
+                    title: 'Elementary Teacher',
+                    company: 'San Jose Elementary School',
+                    location: 'Brgy. San Jose',
+                    category: 'Education',
+                    salary: '₱25,000 - ₱30,000',
+                    description: 'Seeking licensed teachers for Grade 4-6 positions. Must have at least 2 years teaching experience.',
+                    created: Date.now() - 43200000
+                }
+            ];
+            localStorage.setItem('brgy_jobs_v1', JSON.stringify(sampleJobs));
+        }
+
+        function readJobs() {
+            try {
+                const raw = localStorage.getItem('brgy_jobs_v1');
+                return raw ? JSON.parse(raw) : [];
+            } catch(e) {
+                return [];
+            }
+        }
+
+        function formatDate(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            return d.toLocaleDateString();
+        }
+
+        function escapeHtml(s) {
+            return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+        }
+
+        function renderJobs() {
+            const listEl = document.getElementById('jobsList');
+            const q = (document.getElementById('searchInput').value || '').toLowerCase();
+            const cat = document.getElementById('filterCategory').value;
+
+            const jobs = readJobs();
+            const filtered = jobs.filter(j => {
+                if(cat && j.category !== cat) return false;
+                if(!q) return true;
+                return (j.title||'').toLowerCase().includes(q) ||
+                       (j.company||'').toLowerCase().includes(q) ||
+                       (j.location||'').toLowerCase().includes(q);
+            });
+
+            if(!filtered.length) {
+                listEl.innerHTML = '<p class="muted">No jobs found matching your criteria.</p>';
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(j => `
+                <article class="jobCard">
+                    <h3>${escapeHtml(j.title)}</h3>
+                    <div class="jobMeta">${escapeHtml(j.company || '')} • ${escapeHtml(j.location || '')} • ${escapeHtml(j.category || '')}</div>
+                    <div class="jobMeta">Salary: ${escapeHtml(j.salary || '—')}</div>
+                    <p class="jobDesc">${escapeHtml(j.description || '')}</p>
+                    <div class="jobMeta">Posted: ${formatDate(j.created)}</div>
+                    <div class="cardActions">
+                        <button onclick="applyForJob('${j.id}')" class="primary">Apply Now</button>
+                    </div>
+                </article>
+            `).join('\n');
+        }
+
+        function applyForJob(id) {
+            const jobs = readJobs();
+            const job = jobs.find(j => j.id === id);
+            if (!job) return;
+            
+            // For now, just show an alert. You can enhance this with a form later
+            alert(`To apply for "${job.title}" at ${job.company}, please visit the barangay office with your resume and requirements or contact the administrator.`);
+        }
+
+        // Wire up events
+        document.getElementById('searchInput').addEventListener('input', renderJobs);
+        document.getElementById('filterCategory').addEventListener('change', renderJobs);
+        renderJobs();
+    </script>
 </body>
 </html>
